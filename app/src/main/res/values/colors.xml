@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark theme colors -->
+    <color name="bg_dark">#18181C</color>
+    <color name="surface_dark">#24242A</color>
+
+    <!-- Dusty pink accent colors -->
+    <color name="accent_pink">#E8B4B8</color>
+    <color name="accent_pink_secondary">#D88B97</color>
+
+    <!-- Engine status indicators -->
+    <color name="status_ready">#4CAF50</color>
+    <color name="status_updating">#FFC107</color>
+
+    <!-- White color -->
+    <color name="white">#FFFFFF</color>
+</resources>

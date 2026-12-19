@@ -1,0 +1,30 @@
+<resources>
+    <!-- Aplicație -->
+    <string name="app_name">WizMusic</string>
+
+    <!-- Navigație -->
+    <string name="tab_search">Căutare</string>
+    <string name="tab_library">Biblioteca mea</string>
+
+    <!-- Stări -->
+    <string name="status_ready">Gata</string>
+    <string name="status_updating">Se actualizează</string>
+
+    <!-- Căutare -->
+    <string name="search_hint">Caută muzică...</string>
+    <string name="btn_update_engine">Actualizează yt-dlp</string>
+
+    <!-- Accesibilitate și descrieri -->
+    <string name="cover_art_desc">Artă de copertă a melodiei</string>
+    <string name="image_description_thumbnail">Miniatură a melodiei</string>
+    <string name="image_description_missing_file">Imagine lipsă</string>
+
+    <!-- Butoane și acțiuni -->
+    <string name="button_description_delete">Șterge</string>
+    <string name="action_download">Descarcă</string>
+
+    <!-- Placeholder-uri pentru informații despre melodii -->
+    <string name="song_title_placeholder">Titlu melodie</string>
+    <string name="channel_name_placeholder">Nume canal</string>
+    <string name="duration_placeholder">Durată</string>
+</resources>

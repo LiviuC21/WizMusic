@@ -37,7 +37,8 @@ object ImageLoader {
 
         // Verificăm cache‑ul înainte de a descărca
         memoryCache.get(source)?.let { cachedBitmap ->
-            setImageOnMainThread(target, cachedBitmap)
+            // R1: setăm direct pe thread-ul curent (UI thread)
+            target.setImageBitmap(cachedBitmap)
             return
         }
 
@@ -62,7 +63,9 @@ object ImageLoader {
 
                 bitmap?.let {
                     memoryCache.put(source, it)
-                    setImageOnMainThread(target, it)
+                    withContext(Dispatchers.Main) {
+                        target.setImageBitmap(it)
+                    }
                 }
             } catch (e: Exception) {
                 // În caz de eroare nu facem nimic; poți adăuga un placeholder aici
@@ -162,12 +165,6 @@ object ImageLoader {
         }
         return inSampleSize
     }
-
-    /** Setează bitmap‑ul pe ImageView pe thread‑ul principal. */
-    private suspend fun setImageOnMainThread(target: ImageView, bitmap: Bitmap) =
-        withContext(Dispatchers.Main) {
-            target.setImageBitmap(bitmap)
-        }
 
     /** Calculează dimensiunea cache‑ului în kilobytes (1/8 din memoria maximă). */
     private fun maxMemoryCacheSize(): Int {

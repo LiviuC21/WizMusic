@@ -40,9 +40,11 @@ object YtdlManager {
      */
     suspend fun updateEngine(context: Context): Result<Boolean> = withContext(Dispatchers.IO) {
         try {
-            val updated = YoutubeDL.getInstance()
+            val status = YoutubeDL.getInstance()
                 .updateYoutubeDL(context, YoutubeDL.UpdateChannel._STABLE)
-            Result.success(updated)
+            // Conform cerinței R3: mapăm UpdateStatus? la Boolean
+            val success = status == YoutubeDL.UpdateStatus.DONE || status != null
+            Result.success(success)
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -126,7 +128,7 @@ object YtdlManager {
                 onProgress(progress, etaInSeconds)
             }
 
-            if (result != null) {
+            if (!result.out.isNullOrBlank()) {
                 File(outputDir, "${song.id}.m4a")
             } else {
                 null

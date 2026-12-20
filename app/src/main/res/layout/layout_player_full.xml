@@ -6,70 +6,74 @@
     android:orientation="vertical"
     android:background="@color/bg_dark">
 
-    <!-- SECTION: cover_art -->
+    <!-- Cover art -->
     <ImageView
-        android:id="@+id/cover_art"
+        android:id="@+id/full_cover_art"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:scaleType="centerCrop"/>
+        android:scaleType="centerCrop"
+        android:contentDescription="@string/cover_art_desc" />
 
-    <!-- SECTION: track_info -->
+    <!-- Track information -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:padding="16dp">
 
-        <!-- SECTION: title -->
         <TextView
-            android:id="@+id/title"
+            android:id="@+id/full_title"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textSize="24sp"
-            android:textColor="@android:color/white"/>
+            android:textColor="@color/white"
+            android:textStyle="bold"
+            android:maxLines="1"
+            android:ellipsize="end" />
 
-        <!-- SECTION: artist -->
         <TextView
-            android:id="@+id/artist"
+            android:id="@+id/full_artist"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textSize="18sp"
-            android:textColor="@android:color/darker_gray"/>
+            android:textColor="@color/white"
+            android:maxLines="1"
+            android:ellipsize="end" />
     </LinearLayout>
 
-    <!-- SECTION: seekbar_container -->
+    <!-- Seek bar and time -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
+        android:gravity="center_vertical"
         android:padding="16dp">
 
-        <!-- SECTION: current_time -->
         <TextView
-            android:id="@+id/current_time"
+            android:id="@+id/full_current_time"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textSize="16sp"
-            android:textColor="@android:color/white"/>
+            android:textSize="14sp"
+            android:textColor="@color/white"
+            android:layout_marginEnd="8dp" />
 
-        <!-- SECTION: seekbar -->
         <SeekBar
-            android:id="@+id/seekbar"
+            android:id="@+id/full_seekbar"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_weight="1"/>
+            android:layout_weight="1" />
 
-        <!-- SECTION: total_duration -->
         <TextView
-            android:id="@+id/total_duration"
+            android:id="@+id/full_total_duration"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textSize="16sp"
-            android:textColor="@android:color/white"/>
+            android:textSize="14sp"
+            android:textColor="@color/white"
+            android:layout_marginStart="8dp" />
     </LinearLayout>
 
-    <!-- SECTION: controls_container -->
+    <!-- Control buttons -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -77,53 +81,46 @@
         android:gravity="center"
         android:padding="16dp">
 
-        <!-- SECTION: shuffle -->
         <Button
-            android:id="@+id/shuffle"
+            android:id="@+id/full_shuffle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Shuffle"/>
+            android:text="@string/shuffle" />
 
-        <!-- SECTION: prev -->
         <Button
-            android:id="@+id/prev"
+            android:id="@+id/full_prev"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Prev"/>
+            android:text="@string/prev" />
 
-        <!-- SECTION: rewind_10s -->
         <Button
-            android:id="@+id/rewind_10s"
+            android:id="@+id/full_rewind"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Rewind 10s"/>
+            android:text="@string/rewind" />
 
-        <!-- SECTION: play_pause -->
         <Button
-            android:id="@+id/play_pause"
+            android:id="@+id/full_play_pause"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Play/Pause"/>
+            android:text="@string/play_pause" />
 
-        <!-- SECTION: forward_10s -->
         <Button
-            android:id="@+id/forward_10s"
+            android:id="@+id/full_forward"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Forward 10s"/>
+            android:text="@string/forward" />
 
-        <!-- SECTION: next -->
         <Button
-            android:id="@+id/next"
+            android:id="@+id/full_next"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Next"/>
+            android:text="@string/next" />
 
-        <!-- SECTION: repeat -->
         <Button
-            android:id="@+id/repeat"
+            android:id="@+id/full_repeat"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Repeat"/>
+            android:text="@string/repeat" />
     </LinearLayout>
 </LinearLayout>

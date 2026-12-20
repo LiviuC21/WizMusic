@@ -1,171 +1,290 @@
 package com.autodev.wizmusic
 
 import android.content.Context
-import android.net.ConnectivityManager
-import android.net.Network
-import android.net.NetworkCapabilities
-import android.net.NetworkRequest
+import android.graphics.Color
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
 import android.widget.EditText
-import android.widget.RecyclerView
+import android.widget.SeekBar
+import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
-import com.google.android.material.snackbar.Snackbar
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.tabs.TabLayout
+import com.autodev.wizmusic.data.LibraryManager
 import com.autodev.wizmusic.data.YtdlManager
+import com.autodev.wizmusic.model.DownloadState
 import com.autodev.wizmusic.model.Song
+import com.autodev.wizmusic.player.MusicPlayerManager
+import com.autodev.wizmusic.ui.adapter.LibraryAdapter
+import com.autodev.wizmusic.ui.adapter.SearchAdapter
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
 
+/**
+ * Activitatea principală a aplicației. Coordonează vizualizarea, căutarea,
+ * biblioteca locală, coada de redare și controlul media.
+ */
 class MainActivity : AppCompatActivity() {
 
-    private lateinit var statusDot: View
-    private lateinit var searchEditText: EditText
-    private lateinit var searchRecyclerView: RecyclerView
-    private lateinit var miniPlayerBar: View
-    private lateinit var fullPlayerOverlay: View
-    private lateinit var miniPlayPause: View
-    private lateinit var miniNext: View
-    private lateinit var connectivityManager: ConnectivityManager
-    private var networkCallback: ConnectivityManager.NetworkCallback? = null
-
-    // Debounce job for search
+    private lateinit var searchAdapter: SearchAdapter
+    private lateinit var libraryAdapter: LibraryAdapter
     private var searchJob: Job? = null
-
-    // Download queue and active jobs
-    private val downloadQueue = mutableListOf<Song>()
-    private val activeDownloads = mutableMapOf<String, Job>() // key by song id
-    private val MAX_CONCURRENT_DOWNLOADS = 3
+    private var filterJob: Job? = null
+    private var allLibrarySongs: List<Song> = emptyList()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        initViews()
-        initYtdlEngine()
-        setupSearchDebounce()
-        setupMiniPlayer()
-        registerNetworkCallback()
+        initAdapters()
+        initSearch()
+        initLibraryFilter()
+        initPlayerControls()
+        initEngineControls()
+        initTabs()
+        refreshLibrary()
     }
 
-    private fun initViews() {
-        statusDot = findViewById(R.id.status_dot)
-        searchEditText = findViewById(R.id.search_edit_text)
-        searchRecyclerView = findViewById(R.id.search_recycler_view)
-        miniPlayerBar = findViewById(R.id.mini_player_bar)
-        fullPlayerOverlay = findViewById(R.id.full_player_overlay)
-        miniPlayPause = findViewById(R.id.mini_play_pause)
-        miniNext = findViewById(R.id.mini_next)
-    }
+    /* ------------------------------------------------------------------ *
+     *  Adaptori și layouturi                                            *
+     * ------------------------------------------------------------------ */
+    private fun initAdapters() {
+        // Adapter pentru căutare
+        searchAdapter = SearchAdapter { song -> startDownload(song) }
+        val searchRv = findViewById<RecyclerView>(R.id.search_recycler_view)
+        searchRv.layoutManager = LinearLayoutManager(this)
+        searchRv.adapter = searchAdapter
 
-    private fun initYtdlEngine() {
-        // Set initial status to updating while initializing
-        statusDot.setBackgroundColor(
-            ContextCompat.getColor(this, R.color.status_updating)
-        )
-        lifecycleScope.launch {
-            val result = YtdlManager.initEngine(this@MainActivity)
-            if (result.isSuccess) {
-                statusDot.setBackgroundColor(
-                    ContextCompat.getColor(this@MainActivity, R.color.status_ready)
-                )
-            } else {
-                statusDot.setBackgroundColor(
-                    ContextCompat.getColor(this@MainActivity, R.color.status_updating)
-                )
+        // Adapter pentru biblioteca locală
+        libraryAdapter = LibraryAdapter(
+            onSongClick = { song -> MusicPlayerManager.playSong(this, song) },
+            onDeleteClick = { song ->
+                song.localFilePath?.let { File(it).delete() }
+                refreshLibrary()
             }
-        }
+        )
+        val libraryRv = findViewById<RecyclerView>(R.id.library_recycler_view)
+        libraryRv.layoutManager = LinearLayoutManager(this)
+        libraryRv.adapter = libraryAdapter
     }
 
-    private fun setupSearchDebounce() {
-        searchEditText.addTextChangedListener(object : TextWatcher {
+    /* ------------------------------------------------------------------ *
+     *  Căutare cu debounce                                               *
+     * ------------------------------------------------------------------ */
+    private fun initSearch() {
+        val editText = findViewById<EditText>(R.id.search_edit_text)
+        editText.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
             override fun afterTextChanged(s: Editable?) {
                 searchJob?.cancel()
                 searchJob = lifecycleScope.launch {
-                    delay(600)
-                    val query = s?.toString() ?: ""
-                    performSearch(query)
+                    delay(500)
+                    performSearch(s?.toString().orEmpty())
                 }
             }
         })
     }
 
     private suspend fun performSearch(query: String) {
-        // Perform search using YtdlManager and update UI
+        if (query.isBlank()) return
         val songs = YtdlManager.searchSongs(query)
-        // TODO: Update adapter with the list of songs
+        launchWhenMain { searchAdapter.submitList(songs) }
     }
 
-    private fun setupMiniPlayer() {
-        miniPlayerBar.setOnClickListener {
-            fullPlayerOverlay.visibility = View.VISIBLE
-        }
-        miniPlayPause.setOnClickListener {
-            // TODO: Toggle play/pause logic
-        }
-        miniNext.setOnClickListener {
-            // TODO: Skip to next track
-        }
-    }
-
-    private fun registerNetworkCallback() {
-        connectivityManager = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-        networkCallback = object : ConnectivityManager.NetworkCallback() {
-            override fun onLost(network: Network) {
-                super.onLost(network)
-                runOnUiThread {
-                    Snackbar.make(
-                        findViewById(android.R.id.content),
-                        "Conexiune pierdută",
-                        Snackbar.LENGTH_INDEFINITE
-                    ).setAction("Reîncearcă") {
-                        initYtdlEngine()
-                    }.show()
+    /* ------------------------------------------------------------------ *
+     *  Filtrare bibliotecă locală                                       *
+     * ------------------------------------------------------------------ */
+    private fun initLibraryFilter() {
+        val filterEt = findViewById<EditText>(R.id.library_filter_edit_text)
+        filterEt.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                filterJob?.cancel()
+                filterJob = lifecycleScope.launch {
+                    delay(300)
+                    val query = s?.toString().orEmpty().trim().lowercase()
+                    val filtered = if (query.isEmpty()) {
+                        allLibrarySongs
+                    } else {
+                        allLibrarySongs.filter {
+                            it.title.lowercase().contains(query) || it.artist.lowercase().contains(query)
+                        }
+                    }
+                    launchWhenMain { libraryAdapter.submitList(filtered) }
                 }
             }
-        }
-        val request = NetworkRequest.Builder()
-            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-            .build()
-        connectivityManager.registerNetworkCallback(request, networkCallback!!)
+        })
     }
 
-    override fun onDestroy() {
-        super.onDestroy()
-        networkCallback?.let { connectivityManager.unregisterNetworkCallback(it) }
+    private fun refreshLibrary() {
+        allLibrarySongs = LibraryManager.getLibrarySongs(this)
+        libraryAdapter.submitList(allLibrarySongs)
     }
 
-    // Download management functions
+    /* ------------------------------------------------------------------ *
+     *  Descărcare song                                                   *
+     * ------------------------------------------------------------------ */
     private fun startDownload(song: Song) {
-        if (activeDownloads.containsKey(song.id)) return
-        downloadQueue.add(song)
-        processDownloadQueue()
-    }
-
-    private fun processDownloadQueue() {
-        while (activeDownloads.size < MAX_CONCURRENT_DOWNLOADS && downloadQueue.isNotEmpty()) {
-            val song = downloadQueue.removeAt(0)
-            val job = lifecycleScope.launch {
-                val outputDir = File(filesDir, "downloads")
-                if (!outputDir.exists()) outputDir.mkdirs()
-                YtdlManager.downloadSong(
-                    this@MainActivity,
-                    song,
-                    outputDir
-                ) { progress, eta ->
-                    // TODO: Update UI progress for this song
+        // Setăm starea inițială de descărcare
+        searchAdapter.updateDownloadState(song.id, DownloadState.Downloading(0f, 0))
+        lifecycleScope.launch {
+            val outputDir = File(filesDir, "downloads").apply { if (!exists()) mkdirs() }
+            val downloadedFile = YtdlManager.downloadSong(
+                context = this@MainActivity,
+                song = song,
+                outputDir = outputDir
+            ) { progress, eta ->
+                // Actualizăm progresul în adapter
+                launchWhenMain {
+                    searchAdapter.updateDownloadState(song.id, DownloadState.Downloading(progress, eta))
                 }
-                activeDownloads.remove(song.id)
-                processDownloadQueue()
             }
-            activeDownloads[song.id] = job
+
+            if (downloadedFile != null) {
+                LibraryManager.addSongToLibrary(this@MainActivity, song, downloadedFile)
+                launchWhenMain {
+                    searchAdapter.updateDownloadState(song.id, DownloadState.Downloaded)
+                }
+                refreshLibrary()
+            } else {
+                // Descărcare eșuată
+                launchWhenMain {
+                    searchAdapter.updateDownloadState(song.id, DownloadState.Error("Descărcare eșuată"))
+                }
+            }
         }
     }
+
+    /* ------------------------------------------------------------------ *
+     *  Controluri player                                                 *
+     * ------------------------------------------------------------------ */
+    private fun initPlayerControls() {
+        // Mini player
+        val miniPlayerBar = findViewById<View>(R.id.mini_player_bar)
+        val fullPlayerOverlay = findViewById<View>(R.id.full_player_overlay)
+
+        miniPlayerBar.setOnClickListener { fullPlayerOverlay.visibility = View.VISIBLE }
+
+        // Butoane mini
+        findViewById<View>(R.id.mini_play_pause).setOnClickListener {
+            MusicPlayerManager.togglePlayPause()
+        }
+        findViewById<View>(R.id.mini_next).setOnClickListener {
+            MusicPlayerManager.playNext(this)
+        }
+
+        // Full player
+        findViewById<View>(R.id.full_play_pause).setOnClickListener {
+            MusicPlayerManager.togglePlayPause()
+        }
+        findViewById<View>(R.id.full_next).setOnClickListener {
+            MusicPlayerManager.playNext(this)
+        }
+        findViewById<View>(R.id.full_prev).setOnClickListener {
+            MusicPlayerManager.playPrevious(this)
+        }
+        findViewById<View>(R.id.full_rewind).setOnClickListener {
+            MusicPlayerManager.rewind10s()
+        }
+        findViewById<View>(R.id.full_forward).setOnClickListener {
+            MusicPlayerManager.forward10s()
+        }
+
+        // Seekbar
+        val seekBar = findViewById<SeekBar>(R.id.full_seekbar)
+        seekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
+                if (fromUser) MusicPlayerManager.seekTo(progress)
+            }
+
+            override fun onStartTrackingTouch(sb: SeekBar?) {}
+            override fun onStopTrackingTouch(sb: SeekBar?) {}
+        })
+
+        // Listener pentru schimbarea stării de redare
+        MusicPlayerManager.setOnPlaybackStateChangeListener { isPlaying, song ->
+            miniPlayerBar.visibility = if (isPlaying && song != null) View.VISIBLE else View.GONE
+        }
+
+        // Listener pentru progresul track-ului
+        MusicPlayerManager.setOnProgressListener { current, total ->
+            launchWhenMain {
+                seekBar.max = total
+                seekBar.progress = current
+            }
+        }
+    }
+
+    /* ------------------------------------------------------------------ *
+     *  Control engine YouTube‑DL                                         *
+     * ------------------------------------------------------------------ */
+    private fun initEngineControls() {
+        val statusDot = findViewById<View>(R.id.status_dot)
+        val statusText = findViewById<TextView>(R.id.status_text)
+        val updateButton = findViewById<View>(R.id.update_button)
+
+        lifecycleScope.launch {
+            // Inițializare engine
+            statusDot.setBackgroundColor(ContextCompat.getColor(this@MainActivity, R.color.status_updating))
+            statusText.text = "Inițializare..."
+            val initRes = YtdlManager.initEngine(this@MainActivity)
+            val initColor = if (initRes.isSuccess) R.color.status_ready else R.color.status_updating
+            statusDot.setBackgroundColor(ContextCompat.getColor(this@MainActivity, initColor))
+            statusText.text = if (initRes.isSuccess) "Gata" else "Eșec inițializare"
+        }
+
+        updateButton.setOnClickListener {
+            lifecycleScope.launch {
+                statusDot.setBackgroundColor(ContextCompat.getColor(this@MainActivity, R.color.status_updating))
+                statusText.text = "Actualizare..."
+                val updRes = YtdlManager.updateEngine(this@MainActivity)
+                val updOk = updRes.getOrDefault(false)
+                val updColor = if (updOk) R.color.status_ready else R.color.status_updating
+                statusDot.setBackgroundColor(ContextCompat.getColor(this@MainActivity, updColor))
+                statusText.text = if (updOk) "Actualizat" else "Eșec actualizare"
+            }
+        }
+    }
+
+    /* ------------------------------------------------------------------ *
+     *  Taburi pentru căutare / bibliotecă                               *
+     * ------------------------------------------------------------------ */
+    private fun initTabs() {
+        val tabLayout = findViewById<TabLayout>(R.id.tab_layout)
+        val searchSection = findViewById<View>(R.id.search_section)
+        val librarySection = findViewById<View>(R.id.library_section)
+
+        tabLayout.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
+            override fun onTabSelected(tab: TabLayout.Tab?) {
+                when (tab?.position) {
+                    0 -> {
+                        searchSection.visibility = View.VISIBLE
+                        librarySection.visibility = View.GONE
+                    }
+                    1 -> {
+                        searchSection.visibility = View.GONE
+                        librarySection.visibility = View.VISIBLE
+                    }
+                }
+            }
+
+            override fun onTabUnselected(tab: TabLayout.Tab?) {}
+            override fun onTabReselected(tab: TabLayout.Tab?) {}
+        })
+    }
+
+    /* ------------------------------------------------------------------ *
+     *  Utilități                                                       *
+     * ------------------------------------------------------------------ */
+    private inline fun launchWhenMain(crossinline block: () -> Unit) =
+        lifecycleScope.launch { block() }
 }

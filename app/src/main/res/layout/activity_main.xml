@@ -1,204 +1,188 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:id="@+id/activity_main_root"
+    android:id="@+id/activity_main"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:orientation="vertical">
 
-    <!-- Main content container -->
-    <LinearLayout
-        android:id="@+id/main_container"
+    <!-- Top bar -->
+    <androidx.appcompat.widget.Toolbar
+        android:id="@+id/top_bar"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:orientation="vertical">
+        android:layout_height="?attr/actionBarSize"
+        android:background="?attr/colorPrimary"
+        app:titleTextColor="@android:color/white"
+        app:title="@string/app_name">
 
-        <!-- SECTION: top_bar -->
-        <LinearLayout
-            android:id="@+id/top_bar"
-            android:layout_width="match_parent"
+        <!-- Status dot -->
+        <View
+            android:id="@+id/status_dot"
+            android:layout_width="12dp"
+            android:layout_height="12dp"
+            android:layout_marginStart="8dp"
+            android:layout_gravity="center_vertical"
+            android:background="@color/status_ready" />
+
+        <!-- Status text -->
+        <TextView
+            android:id="@+id/status_text"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:padding="16dp"
-            android:background="@color/surface_dark"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
+            android:layout_marginStart="4dp"
+            android:text="@string/status_ready"
+            android:textColor="@android:color/white"
+            android:layout_gravity="center_vertical" />
 
-            <!-- App title -->
-            <TextView
-                android:id="@+id/app_title"
-                android:layout_width="0dp"
+        <!-- Update button -->
+        <ImageButton
+            android:id="@+id/update_button"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:layout_gravity="end|center_vertical"
+            android:contentDescription="@string/btn_update_engine"
+            android:src="@android:drawable/ic_menu_rotate"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:tint="@android:color/white" />
+    </androidx.appcompat.widget.Toolbar>
+
+    <!-- Tab layout -->
+    <com.google.android.material.tabs.TabLayout
+        android:id="@+id/tab_layout"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:tabIndicatorColor="@color/white"
+        app:tabSelectedTextColor="@color/white"
+        app:tabTextColor="@color/white" />
+
+    <!-- Content container for tabs -->
+    <FrameLayout
+        android:id="@+id/tab_container"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <!-- Search section (visible by default) -->
+        <LinearLayout
+            android:id="@+id/search_section"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:padding="8dp">
+
+            <EditText
+                android:id="@+id/search_edit_text"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:hint="@string/search_hint"
+                android:drawableEnd="@android:drawable/ic_menu_search"
+                android:background="@android:color/transparent"
+                android:inputType="text" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/search_recycler_view"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
                 android:layout_weight="1"
-                android:textSize="24sp"
-                android:textColor="@android:color/white"
-                android:text="@string/app_name"/>
-
-            <!-- Status dot -->
-            <View
-                android:id="@+id/status_dot"
-                android:layout_width="12dp"
-                android:layout_height="12dp"
-                android:layout_marginStart="8dp"
-                android:background="@color/status_ready"/>
-
-            <!-- Status text -->
-            <TextView
-                android:id="@+id/status_text"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:textSize="14sp"
-                android:textColor="@android:color/white"
-                android:text="Ready"/>
-
-            <!-- Update button -->
-            <Button
-                android:id="@+id/update_button"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:text="Update"
-                android:textColor="@android:color/white"
-                android:backgroundTint="@color/accent_pink"/>
+                android:clipToPadding="false"
+                android:paddingBottom="8dp" />
         </LinearLayout>
 
-        <!-- SECTION: tab_layout -->
-        <com.google.android.material.tabs.TabLayout
-            android:id="@+id/tab_layout"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@color/surface_dark">
-
-            <com.google.android.material.tabs.TabItem
-                android:id="@+id/tab_search"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Căutare"/>
-
-            <com.google.android.material.tabs.TabItem
-                android:id="@+id/tab_library"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Biblioteca mea"/>
-        </com.google.android.material.tabs.TabLayout>
-
-        <!-- SECTION: content_frame -->
-        <FrameLayout
-            android:id="@+id/content_frame"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1">
-
-            <!-- Search section -->
-            <LinearLayout
-                android:id="@+id/search_section"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:orientation="vertical">
-
-                <EditText
-                    android:id="@+id/search_edit_text"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:hint="@string/search_hint"/>
-
-                <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/search_recycler_view"
-                    android:layout_width="match_parent"
-                    android:layout_height="0dp"
-                    android:layout_weight="1"/>
-            </LinearLayout>
-
-            <!-- Library section -->
-            <LinearLayout
-                android:id="@+id/library_section"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:orientation="vertical">
-
-                <EditText
-                    android:id="@+id/library_filter_edit_text"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:hint="@string/search_hint"/>
-
-                <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/library_recycler_view"
-                    android:layout_width="match_parent"
-                    android:layout_height="0dp"
-                    android:layout_weight="1"/>
-            </LinearLayout>
-        </FrameLayout>
-
-        <!-- SECTION: mini_player_bar -->
+        <!-- Library section (gone by default) -->
         <LinearLayout
-            android:id="@+id/mini_player_bar"
+            android:id="@+id/library_section"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:padding="12dp"
-            android:background="@color/surface_dark"
-            android:gravity="center_vertical">
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:visibility="gone"
+            android:padding="8dp">
 
-            <!-- Mini cover art -->
-            <ImageView
-                android:id="@+id/mini_cover_art"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:scaleType="centerCrop"
-                android:contentDescription="@string/cover_art_desc"/>
-
-            <!-- Mini track info -->
-            <LinearLayout
-                android:layout_width="0dp"
+            <EditText
+                android:id="@+id/library_filter_edit_text"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:hint="@string/search_hint"
+                android:drawableEnd="@android:drawable/ic_menu_search"
+                android:background="@android:color/transparent"
+                android:inputType="text" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/library_recycler_view"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
                 android:layout_weight="1"
-                android:orientation="vertical"
-                android:layout_marginStart="12dp">
-
-                <TextView
-                    android:id="@+id/mini_title"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:textSize="16sp"
-                    android:textColor="@android:color/white"
-                    android:text="Song Title"/>
-
-                <TextView
-                    android:id="@+id/mini_artist"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:textSize="14sp"
-                    android:textColor="@android:color/darker_gray"
-                    android:text="Artist"/>
-            </LinearLayout>
-
-            <!-- Mini controls -->
-            <Button
-                android:id="@+id/mini_play_pause"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Play/Pause"
-                android:textColor="@android:color/white"
-                android:backgroundTint="@color/accent_pink"/>
-
-            <Button
-                android:id="@+id/mini_next"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:text="Next"
-                android:textColor="@android:color/white"
-                android:backgroundTint="@color/accent_pink"/>
+                android:clipToPadding="false"
+                android:paddingBottom="8dp" />
         </LinearLayout>
+    </FrameLayout>
+
+    <!-- Mini player bar -->
+    <LinearLayout
+        android:id="@+id/mini_player_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/colorPrimaryDark"
+        android:orientation="horizontal"
+        android:padding="8dp">
+
+        <ImageView
+            android:id="@+id/mini_player_thumbnail"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:scaleType="centerCrop"
+            android:contentDescription="@string/cover_art_desc" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:paddingStart="8dp">
+
+            <TextView
+                android:id="@+id/mini_player_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@android:color/white"
+                android:textStyle="bold"
+                android:maxLines="1"
+                android:ellipsize="end" />
+
+            <TextView
+                android:id="@+id/mini_player_artist"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@android:color/white"
+                android:maxLines="1"
+                android:ellipsize="end" />
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/mini_play_pause"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:src="@android:drawable/ic_media_play"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:tint="@android:color/white"
+            android:contentDescription="@string/play_pause" />
+
+        <ImageButton
+            android:id="@+id/mini_next"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:src="@android:drawable/ic_media_next"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:tint="@android:color/white"
+            android:contentDescription="@string/next" />
     </LinearLayout>
 
-    <!-- SECTION: full_player_overlay -->
+    <!-- Full screen overlay container -->
     <FrameLayout
         android:id="@+id/full_player_overlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:visibility="gone">
-
-        <include layout="@layout/layout_player_full"/>
+        <include layout="@layout/layout_player_full" />
     </FrameLayout>
-</FrameLayout>
+</LinearLayout>

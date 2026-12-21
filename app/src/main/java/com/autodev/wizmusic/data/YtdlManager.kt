@@ -9,132 +9,144 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
+import java.util.regex.Pattern
 
 /**
- * Manager care face legătura între aplicație și API-urile bibliotecii youtubedl‑android.
- *
- * Toate operaţiunile se execută pe [Dispatchers.IO] pentru a nu bloca firul UI.
+ * Manager pentru interacțiunea cu motorul yt-dlp (youtubedl-android).
  */
 object YtdlManager {
 
     /**
-     * Iniţializează motorul YouTube‑DL.
-     *
-     * @param context Contextul aplicaţiei.
-     * @return Rezultatul iniţializării (Unit în caz de succes).
+     * Inițializează motorul yt-dlp pe Dispatchers.IO.
      */
     suspend fun initEngine(context: Context): Result<Unit> = withContext(Dispatchers.IO) {
-        try {
-            YoutubeDL.getInstance().init(context)
-            Result.success(Unit)
-        } catch (e: YoutubeDLException) {
-            Result.failure(e)
-        }
+        runCatching { YoutubeDL.getInstance().init(context) }
     }
 
     /**
-     * Actualizează motorul YouTube‑DL la cea mai recentă versiune stabilă.
-     *
-     * @param context Contextul aplicaţiei.
-     * @return Rezultatul actualizării (Boolean în caz de succes).
+     * Actualizează motorul yt-dlp pe Dispatchers.IO.
      */
     suspend fun updateEngine(context: Context): Result<Boolean> = withContext(Dispatchers.IO) {
-        try {
+        runCatching {
             val status = YoutubeDL.getInstance()
                 .updateYoutubeDL(context, YoutubeDL.UpdateChannel._STABLE)
-            // Conform cerinței R3: mapăm UpdateStatus? la Boolean
-            val success = status == YoutubeDL.UpdateStatus.DONE || status != null
-            Result.success(success)
-        } catch (e: Exception) {
-            Result.failure(e)
+            status == YoutubeDL.UpdateStatus.DONE
         }
     }
 
     /**
-     * Caută primele 10 rezultate pentru interogarea dată.
-     *
-     * @param query Termenul de căutare.
-     * @return Lista de [Song] obţinute din răspunsul JSON.
+     * Caută primele 10 rezultate pentru query și le convertește în List<Song>.
      */
     suspend fun searchSongs(query: String): List<Song> = withContext(Dispatchers.IO) {
-        // Închidem orice proces de căutare anterioară
-        YoutubeDL.getInstance().destroyProcessById("search")
-
         val request = YoutubeDLRequest("ytsearch10:$query")
-        request.addOption("--dump-json")
-
-        val result = YoutubeDL.getInstance().execute(request, "search")
-        val output = result.out
-
-        val songs = mutableListOf<Song>()
-        output.lines()
-            .filter { it.isNotBlank() }
-            .forEach { line ->
-                try {
-                    val json = JSONObject(line)
-                    val id = json.optString("id", "")
-                    if (id.isEmpty()) return@forEach
-                    val title = json.optString("title", "")
-                    val artist = json.optString("uploader", "")
-                    val durationSec = json.optLong("duration", 0L)
-                    val thumbnailUrl = json.optString("thumbnail", "")
-                    songs += Song(id, title, artist, durationSec, thumbnailUrl)
-                } catch (_: Exception) {
-                    // Ignorăm liniile malformate
-                }
-            }
-        songs
+            .addOption("--dump-json")
+        val results = mutableListOf<Song>()
+        try {
+            YoutubeDL.getInstance().execute(
+                request,
+                stringCallback = { line ->
+                    try {
+                        val json = JSONObject(line)
+                        val id = json.getString("id")
+                        val title = json.getString("title")
+                        val artist = json.optString("uploader", "Unknown")
+                        val durationSec = json.optLong("duration", 0L)
+                        val thumbnailUrl = json.optString("thumbnail", "")
+                        results.add(
+                            Song(
+                                id = id,
+                                title = title,
+                                artist = artist,
+                                durationSec = durationSec,
+                                thumbnailUrl = thumbnailUrl
+                            )
+                        )
+                    } catch (_: Exception) {
+                        // ignore invalid JSON lines
+                    }
+                },
+                progressCallback = null
+            )
+        } catch (_: YoutubeDLException) {
+            // return empty list on failure
+        }
+        results
     }
 
     /**
-     * Extrage URL-ul de streaming audio pentru o piesă YouTube.
-     *
-     * @param songUrl URL-ul videoclipului YouTube.
-     * @return URL-ul de streaming audio (sau null dacă nu se găsește).
+     * Extrage URL-ul direct al fluxului audio pentru o piesă.
      */
     suspend fun extractStreamUrl(songUrl: String): String? = withContext(Dispatchers.IO) {
+        val request = YoutubeDLRequest(songUrl)
+            .addOption("-f", "bestaudio[ext=m4a]/bestaudio")
+            .addOption("--get-url")
+        var url: String? = null
         try {
-            val request = YoutubeDLRequest(songUrl)
-            request.addOption("-f", "bestaudio[ext=m4a]/bestaudio")
-            request.addOption("--get-url")
-            val result = YoutubeDL.getInstance().execute(request)
-            result.out.trim()
-        } catch (e: Exception) {
-            null
+            YoutubeDL.getInstance().execute(
+                request,
+                stringCallback = { line ->
+                    if (line.isNotBlank()) url = line.trim()
+                },
+                progressCallback = null
+            )
+        } catch (_: YoutubeDLException) {
+            return@withContext null
         }
+        url
     }
 
     /**
-     * Descarcă o piesă și raportează progresul prin callback.
-     *
-     * @param context   Contextul aplicaţiei.
-     * @param song      Piesa care urmează să fie descărcată.
-     * @param outputDir Directorul în care să se salveze fişierul.
-     * @param onProgress Callback pentru raportarea progresului (procent, ETA în secunde).
-     * @return Fișierul descărcat (sau null dacă descărcarea eșuează).
+     * Descarcă piesa în directorul specificat și raportează progresul.
      */
     suspend fun downloadSong(
         context: Context,
         song: Song,
         outputDir: File,
-        onProgress: (Float, Long) -> Unit
+        onProgress: ((Float, Long) -> Unit)?
     ): File? = withContext(Dispatchers.IO) {
+        val safeTitle = song.title.replace("[^A-Za-z0-9 ]".toRegex(), "")
+        val outputTemplate =
+            "${outputDir.absolutePath}${File.separator}$safeTitle.%(ext)s"
+        val request = YoutubeDLRequest(song.webUrl())
+            .addOption("-f", "bestaudio[ext=m4a]/bestaudio")
+            .addOption("-o", outputTemplate)
+
+        val progressPattern =
+            Pattern.compile("\\[download\\]\\s+(\\d+\\.\\d+)%(?: of .* at .* ETA (\\d+:\\d+:\\d+))?")
+
         try {
-            val processId = "dl-${song.id}"
-            val request = YoutubeDLRequest(song.webUrl())
-            request.addOption("-o", "${outputDir.absolutePath}/${song.id}.%(ext)s")
+            YoutubeDL.getInstance().execute(
+                request,
+                stringCallback = { line ->
+                    val matcher = progressPattern.matcher(line)
+                    if (matcher.find()) {
+                        val percent = matcher.group(1)?.toFloatOrNull() ?: 0f
+                        val etaStr = matcher.group(2)
+                        val etaSec = etaStr?.let { parseTimeToSeconds(it) } ?: 0L
+                        onProgress?.invoke(percent, etaSec)
+                    }
+                },
+                progressCallback = null
+            )
+        } catch (_: YoutubeDLException) {
+            return@withContext null
+        }
 
-            val result = YoutubeDL.getInstance().execute(request, processId) { progress, etaInSeconds, _ ->
-                onProgress(progress, etaInSeconds)
-            }
+        // determină fișierul descărcat
+        val possibleExts = listOf("m4a", "mp3", "webm", "opus")
+        for (ext in possibleExts) {
+            val file = File("${outputDir.absolutePath}${File.separator}$safeTitle.$ext")
+            if (file.exists() && file.length() > 0) return@withContext file
+        }
+        null
+    }
 
-            if (!result.out.isNullOrBlank()) {
-                File(outputDir, "${song.id}.m4a")
-            } else {
-                null
-            }
-        } catch (e: Exception) {
-            null
+    private fun parseTimeToSeconds(time: String): Long {
+        val parts = time.split(":").map { it.toLong() }
+        return when (parts.size) {
+            3 -> parts[0] * 3600 + parts[1] * 60 + parts[2]
+            2 -> parts[0] * 60 + parts[1]
+            else -> 0L
         }
     }
 }

@@ -79,7 +79,7 @@ class SearchAdapter(
                 is DownloadState.Downloading -> {
                     downloadProgress.visibility = View.VISIBLE
                     downloadProgress.max = 100
-                    downloadProgress.progress = (state.progress * 100).toInt()
+                    downloadProgress.progress = state.progress.toInt().coerceIn(0, 100)
                 }
                 else -> {
                     downloadProgress.visibility = View.GONE

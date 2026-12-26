@@ -1,0 +1,117 @@
+{
+  "title": "My App",
+  "theme": "intunecat",
+  "elements": [
+    {
+      "id": "search_input",
+      "type": "input",
+      "hint": "Search"
+    },
+    {
+      "id": "search_button",
+      "type": "button",
+      "text": "Search",
+      "action": "action_search"
+    },
+    {
+      "id": "mp3_checkbox",
+      "type": "checkbox",
+      "text": "MP3",
+      "action": "action_mp3_toggle"
+    },
+    {
+      "id": "mp4_checkbox",
+      "type": "checkbox",
+      "text": "MP4",
+      "action": "action_mp4_toggle"
+    },
+    {
+      "id": "quality_checkbox",
+      "type": "checkbox",
+      "text": "High Quality",
+      "action": "action_quality_toggle"
+    },
+    {
+      "id": "search_results",
+      "type": "list"
+    },
+    {
+      "id": "library",
+      "type": "list"
+    },
+    {
+      "id": "favorites",
+      "type": "list"
+    },
+    {
+      "id": "playlists",
+      "type": "list"
+    },
+    {
+      "id": "play_pause",
+      "type": "button",
+      "text": "Play/Pause",
+      "action": "action_play_pause"
+    },
+    {
+      "id": "prev",
+      "type": "button",
+      "text": "Prev",
+      "action": "action_prev"
+    },
+    {
+      "id": "next",
+      "type": "button",
+      "text": "Next",
+      "action": "action_next"
+    },
+    {
+      "id": "forward",
+      "type": "button",
+      "text": "Forward 10s",
+      "action": "action_forward"
+    },
+    {
+      "id": "rewind",
+      "type": "button",
+      "text": "Rewind 10s",
+      "action": "action_rewind"
+    },
+    {
+      "id": "shuffle",
+      "type": "button",
+      "text": "Shuffle",
+      "action": "action_shuffle"
+    },
+    {
+      "type": "button",
+      "id": "action_download_selected_button",
+      "text": "Download selected",
+      "action": "action_download_selected"
+    },
+    {
+      "type": "button",
+      "id": "action_forward_10_button",
+      "text": "Forward 10",
+      "action": "action_forward_10"
+    },
+    {
+      "type": "button",
+      "id": "action_refresh_library_button",
+      "text": "Refresh library",
+      "action": "action_refresh_library"
+    },
+    {
+      "type": "button",
+      "id": "action_rewind_10_button",
+      "text": "Rewind 10",
+      "action": "action_rewind_10"
+    },
+    {
+      "type": "button",
+      "id": "action_toggle_favorite_button",
+      "text": "Toggle favorite",
+      "action": "action_toggle_favorite"
+    }
+  ]
+}

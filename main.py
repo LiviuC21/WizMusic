@@ -102,7 +102,7 @@ def action_search(payload: str) -> str:
     except Exception:
         return _to_json("Invalid JSON payload", set_text={"search_status": "Search error"})
 
-    query = data.get("query") or data.get("search_query") or data.get("text") or ""
+    query = data.get("search_input") or data.get("search_input") or data.get("search_input") or ""
     trigger = data.get("trigger") or data.get("action") or "magnifier_button"
     if not isinstance(query, str) or not query.strip():
         return _to_json("No search query provided", set_text={"search_status": "Query empty", "loading": "false"})
@@ -149,8 +149,8 @@ def action_download_selected(payload: str) -> str:
         return _to_json("No URL provided")
 
     url_clean = url.strip()
-    is_audio_only = bool(data.get("is_audio_only", _SETTINGS["is_mp3"]))
-    high_quality = bool(data.get("high_quality", _SETTINGS["high_quality"]))
+    is_audio_only = bool(data.get("mp3_checkbox", _SETTINGS["is_mp3"]))
+    high_quality = bool(data.get("quality_checkbox", _SETTINGS["high_quality"]))
     is_playlist = bool(data.get("is_playlist")) or ("playlist" in url_clean.lower()) or ("list=" in url_clean.lower())
 
     try:
@@ -208,7 +208,7 @@ def action_play_pause(payload: str) -> str:
     controller = _get_player()
 
     playlist = data.get("playlist") or data.get("tracks")
-    track_id = data.get("track_id")
+    track_id = data.get("selected_id")
     if playlist and isinstance(playlist, list):
         controller.set_queue(playlist)
     elif track_id:
@@ -416,7 +416,7 @@ def action_toggle_favorite(payload: str) -> str:
     except Exception:
         return _to_json("Invalid JSON payload")
 
-    track_id = data.get("track_id") or data.get("id") or data.get("selected_id")
+    track_id = data.get("selected_id") or data.get("selected_id") or data.get("selected_id")
     if not track_id and isinstance(data.get("selected_item"), dict):
         track_id = data["selected_item"].get("id") or data["selected_item"].get("track_id")
     if not track_id:
